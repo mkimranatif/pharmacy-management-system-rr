@@ -1,9 +1,10 @@
-import { type NextRequest, NextResponse } from "next/server"
+import { connection, type NextRequest, NextResponse } from "next/server"
 import { createInitialBatches } from "@/lib/mock-catalog"
 
 const mockBatches = createInitialBatches()
 
 export async function GET(request: NextRequest) {
+  await connection()
   try {
     const searchParams = request.nextUrl.searchParams
     const medicineId = searchParams.get("medicine_id")

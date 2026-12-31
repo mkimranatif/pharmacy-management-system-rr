@@ -1,4 +1,4 @@
-import { type NextRequest, NextResponse } from "next/server"
+import { connection, type NextRequest, NextResponse } from "next/server"
 import { medicineCatalog } from "@/lib/mock-catalog"
 
 const now = new Date().toISOString()
@@ -9,6 +9,7 @@ const mockMedicines = medicineCatalog.map((medicine) => ({
 }))
 
 export async function GET(request: NextRequest) {
+  await connection()
   try {
     const searchParams = request.nextUrl.searchParams
     const search = searchParams.get("search")?.toLowerCase()

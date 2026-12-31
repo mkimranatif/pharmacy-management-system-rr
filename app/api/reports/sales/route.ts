@@ -1,4 +1,4 @@
-import { type NextRequest, NextResponse } from "next/server"
+import { connection, type NextRequest, NextResponse } from "next/server"
 
 // Mock database - replace with real database
 const daysAgo = (days: number) => {
@@ -77,6 +77,7 @@ const mockMedicines = [
 ]
 
 export async function GET(request: NextRequest) {
+  await connection()
   try {
     const searchParams = request.nextUrl.searchParams
     const period = searchParams.get("period") || "today" // today, week, month

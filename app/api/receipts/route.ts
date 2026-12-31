@@ -1,6 +1,7 @@
-import { type NextRequest, NextResponse } from "next/server"
+import { connection, type NextRequest, NextResponse } from "next/server"
 
 export async function GET(request: NextRequest) {
+  await connection()
   try {
     const saleId = request.nextUrl.searchParams.get("sale_id")
 

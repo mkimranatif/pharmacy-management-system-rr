@@ -1,4 +1,4 @@
-import { type NextRequest, NextResponse } from "next/server"
+import { connection, type NextRequest, NextResponse } from "next/server"
 
 interface SaleItem {
   medicine_id: number
@@ -27,6 +27,7 @@ const mockSales: Sale[] = []
 
 // GET - Fetch sales (with optional date filtering)
 export async function GET(request: NextRequest) {
+  await connection()
   try {
     const searchParams = request.nextUrl.searchParams
     const dateFilter = searchParams.get("date")

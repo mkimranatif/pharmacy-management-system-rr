@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Users, Plus, Calendar, Clock, LogIn, LogOut } from "lucide-react"
@@ -50,33 +50,40 @@ export default function StaffPage() {
     },
   ])
 
-  const [shiftLogs, setShiftLogs] = useState<ShiftLog[]>([
-    {
-      id: "log1",
-      staffId: "1",
-      date: new Date().toISOString().split("T")[0],
-      clockInTime: "06:00",
-      status: "IN_PROGRESS",
-    },
-    {
-      id: "log2",
-      staffId: "2",
-      date: new Date().toISOString().split("T")[0],
-      clockInTime: "14:00",
-      clockOutTime: "22:00",
-      status: "COMPLETED",
-    },
-  ])
+  const [today, setToday] = useState<string | null>(null)
+  const [shiftLogs, setShiftLogs] = useState<ShiftLog[]>([])
+
+  useEffect(() => {
+    const currentDate = new Date().toISOString().split("T")[0]
+    setToday(currentDate)
+    setShiftLogs([
+      {
+        id: "log1",
+        staffId: "1",
+        date: currentDate,
+        clockInTime: "06:00",
+        status: "IN_PROGRESS",
+      },
+      {
+        id: "log2",
+        staffId: "2",
+        date: currentDate,
+        clockInTime: "14:00",
+        clockOutTime: "22:00",
+        status: "COMPLETED",
+      },
+    ])
+  }, [])
 
   const handleClockIn = (staffId: string) => {
-    const today = new Date().toISOString().split("T")[0]
-    const existingLog = shiftLogs.find((log) => log.staffId === staffId && log.date === today)
+    const currentDate = today ?? new Date().toISOString().split("T")[0]
+    const existingLog = shiftLogs.find((log) => log.staffId === staffId && log.date === currentDate)
 
     if (!existingLog) {
       const newLog: ShiftLog = {
         id: `log-${Date.now()}`,
         staffId,
-        date: today,
+        date: currentDate,
         clockInTime: new Date().toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" }),
         status: "IN_PROGRESS",
       }
@@ -85,10 +92,10 @@ export default function StaffPage() {
   }
 
   const handleClockOut = (staffId: string) => {
-    const today = new Date().toISOString().split("T")[0]
+    const currentDate = today ?? new Date().toISOString().split("T")[0]
     setShiftLogs(
       shiftLogs.map((log) =>
-        log.staffId === staffId && log.date === today && log.status === "IN_PROGRESS"
+        log.staffId === staffId && log.date === currentDate && log.status === "IN_PROGRESS"
           ? {
               ...log,
               clockOutTime: new Date().toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" }),
@@ -100,7 +107,7 @@ export default function StaffPage() {
   }
 
   const getTodayLog = (staffId: string) => {
-    const today = new Date().toISOString().split("T")[0]
+    if (!today) return undefined
     return shiftLogs.find((log) => log.staffId === staffId && log.date === today)
   }
 

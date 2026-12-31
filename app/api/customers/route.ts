@@ -1,4 +1,4 @@
-import { type NextRequest, NextResponse } from "next/server"
+import { connection, type NextRequest, NextResponse } from "next/server"
 
 interface Customer {
   id: string
@@ -30,6 +30,7 @@ const seedCustomers: Customer[] = [
 const customers: Customer[] = [...seedCustomers]
 
 export async function GET(request: NextRequest) {
+  await connection()
   try {
     const phone = request.nextUrl.searchParams.get("phone")
     const email = request.nextUrl.searchParams.get("email")
