@@ -1,7 +1,29 @@
 import { type NextRequest, NextResponse } from "next/server"
 
+interface SaleItem {
+  medicine_id: number
+  batch_id?: number
+  quantity_sold: number
+  unit_price_at_sale: number
+  line_total: number
+}
+
+interface Sale {
+  id: number
+  date: string
+  user_id: number
+  subtotal: number
+  discount_amount: number
+  tax_amount: number
+  total_amount: number
+  receipt_number: string
+  payment_method: string
+  items: SaleItem[]
+  created_at: string
+}
+
 // Mock database - replace with real database
-const mockSales = []
+const mockSales: Sale[] = []
 
 // GET - Fetch sales (with optional date filtering)
 export async function GET(request: NextRequest) {
@@ -27,7 +49,7 @@ export async function POST(request: NextRequest) {
   try {
     const body = await request.json()
 
-    if (!body.user_id || !Array.isArray(body.items) || body.items.length === 0) {
+    if (!Array.isArray(body.items) || body.items.length === 0) {
       return NextResponse.json({ error: "Invalid sale data" }, { status: 400 })
     }
 
@@ -37,7 +59,7 @@ export async function POST(request: NextRequest) {
     const newSale = {
       id: mockSales.length + 1,
       date: new Date().toISOString().split("T")[0],
-      user_id: body.user_id,
+      user_id: body.user_id ?? 1,
       subtotal: body.subtotal,
       discount_amount: body.discount_amount || 0,
       tax_amount: body.tax_amount || 0,

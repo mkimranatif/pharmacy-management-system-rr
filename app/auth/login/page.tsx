@@ -8,8 +8,10 @@ import { Input } from "@/components/ui/input"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { AlertCircle, Loader2, Eye, EyeOff, CheckCircle2 } from "lucide-react"
 import Link from "next/link"
+import { useAuth } from "@/components/auth-provider"
 
 export default function LoginPage() {
+  const { login } = useAuth()
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [error, setError] = useState("")
@@ -87,17 +89,23 @@ export default function LoginPage() {
       console.log("[v0] Login attempt with email:", email)
 
       // Demo accounts for testing
-      const demoAccounts = [
-        { email: "admin@pharmacy.local", password: "password", role: "ADMIN" },
-        { email: "pharmacist@pharmacy.local", password: "password", role: "PHARMACIST" },
+      const demoAccounts: Array<{
+        id: number
+        email: string
+        password: string
+        full_name: string
+        role: "ADMIN" | "PHARMACIST"
+      }> = [
+        { id: 1, email: "admin@pharmacy.local", password: "password", full_name: "Admin User", role: "ADMIN" },
+        { id: 2, email: "pharmacist@pharmacy.local", password: "password", full_name: "Pharmacist User", role: "PHARMACIST" },
       ]
 
       const account = demoAccounts.find((acc) => acc.email === email && acc.password === password)
 
       if (account) {
         console.log("[v0] Demo account found, logging in:", email)
-        const userData = { email, role: account.role }
-        localStorage.setItem("user", JSON.stringify(userData))
+        const userData = { id: account.id, email, full_name: account.full_name, role: account.role }
+        login(userData)
         setSuccess("Login successful! Redirecting...")
         setAttemptCount(0)
         
@@ -122,8 +130,13 @@ export default function LoginPage() {
 
       if (customUser) {
         console.log("[v0] Custom user account found, logging in:", email)
-        const userData = { email, role: customUser.role }
-        localStorage.setItem("user", JSON.stringify(userData))
+        const userData = {
+          id: Number(customUser.id) || Date.now(),
+          email,
+          full_name: customUser.fullName || customUser.full_name || email.split("@")[0],
+          role: customUser.role,
+        }
+        login(userData)
         setSuccess("Login successful! Redirecting...")
         setAttemptCount(0)
         

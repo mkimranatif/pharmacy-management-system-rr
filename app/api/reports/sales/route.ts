@@ -1,10 +1,16 @@
 import { type NextRequest, NextResponse } from "next/server"
 
 // Mock database - replace with real database
+const daysAgo = (days: number) => {
+  const d = new Date()
+  d.setDate(d.getDate() - days)
+  return d.toISOString().split("T")[0]
+}
+
 const mockSales = [
   {
     id: 1,
-    date: "2025-01-20",
+    date: daysAgo(0),
     user_id: 2,
     subtotal: 15.5,
     discount_amount: 1.5,
@@ -16,11 +22,11 @@ const mockSales = [
       { medicine_id: 1, quantity_sold: 5, unit_price_at_sale: 2.5, line_total: 12.5 },
       { medicine_id: 2, quantity_sold: 3, unit_price_at_sale: 1.0, line_total: 3.0 },
     ],
-    created_at: "2025-01-20T10:30:00Z",
+    created_at: new Date().toISOString(),
   },
   {
     id: 2,
-    date: "2025-01-20",
+    date: daysAgo(0),
     user_id: 2,
     subtotal: 8.5,
     discount_amount: 0,
@@ -29,7 +35,20 @@ const mockSales = [
     receipt_number: "RCP-1705783200000",
     payment_method: "CARD",
     items: [{ medicine_id: 3, quantity_sold: 6, unit_price_at_sale: 1.5, line_total: 9.0 }],
-    created_at: "2025-01-20T11:40:00Z",
+    created_at: new Date().toISOString(),
+  },
+  {
+    id: 3,
+    date: daysAgo(4),
+    user_id: 1,
+    subtotal: 12.0,
+    discount_amount: 0,
+    tax_amount: 0,
+    total_amount: 12.0,
+    receipt_number: "RCP-1705600000000",
+    payment_method: "CASH",
+    items: [{ medicine_id: 1, quantity_sold: 4, unit_price_at_sale: 2.5, line_total: 10.0 }],
+    created_at: new Date().toISOString(),
   },
 ]
 

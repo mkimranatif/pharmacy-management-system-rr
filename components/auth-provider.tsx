@@ -5,13 +5,16 @@ import { createContext, useContext, useState, useEffect, useCallback } from "rea
 import { useRouter } from "next/navigation"
 
 export interface User {
+  id: number
   email: string
+  full_name?: string
   role: "ADMIN" | "PHARMACIST"
 }
 
 interface AuthContextType {
   user: User | null
   loading: boolean
+  login: (user: User) => void
   logout: () => void
   isAuthenticated: boolean
   hasRole: (role: "ADMIN" | "PHARMACIST") => boolean
@@ -29,9 +32,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const storedUser = localStorage.getItem("user")
       if (storedUser) {
         const parsedUser = JSON.parse(storedUser)
-        // Validate user object has required fields
+        // Validate user object has required fields, backfilling id for older sessions
         if (parsedUser?.email && parsedUser?.role) {
-          setUser(parsedUser)
+          const restored: User = {
+            id: Number(parsedUser.id) || (parsedUser.role === "ADMIN" ? 1 : 2),
+            email: parsedUser.email,
+            full_name: parsedUser.full_name || parsedUser.fullName || parsedUser.email.split("@")[0],
+            role: parsedUser.role,
+          }
+          setUser(restored)
         } else {
           localStorage.removeItem("user")
         }
@@ -42,6 +51,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } finally {
       setLoading(false)
     }
+  }, [])
+
+  const login = useCallback((nextUser: User) => {
+    localStorage.setItem("user", JSON.stringify(nextUser))
+    setUser(nextUser)
   }, [])
 
   const logout = useCallback(() => {
@@ -60,6 +74,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const value: AuthContextType = {
     user,
     loading,
+    login,
     logout,
     isAuthenticated: !!user,
     hasRole,
