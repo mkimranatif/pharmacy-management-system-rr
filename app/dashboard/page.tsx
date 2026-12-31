@@ -46,8 +46,10 @@ export default function DashboardPage() {
   const [showNotifications, setShowNotifications] = useState(false)
 
   useEffect(() => {
-    if (!loading && (!isAuthenticated || user?.role !== "ADMIN")) {
+    if (!loading && !isAuthenticated) {
       router.push("/auth/login")
+    } else if (!loading && user?.role !== "ADMIN") {
+      router.push("/pos")
     }
   }, [loading, isAuthenticated, user?.role, router])
 

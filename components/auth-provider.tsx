@@ -1,21 +1,21 @@
 "use client"
 
 import type React from "react"
-import { createContext, useContext, useState, useEffect, useCallback } from "react"
+import { createContext, useCallback, useContext } from "react"
 import { useRouter } from "next/navigation"
+import { signOut, useSession } from "@/lib/auth-client"
 
 export interface User {
-  id: number
+  id: string
   email: string
-  full_name?: string
+  full_name: string
   role: "ADMIN" | "PHARMACIST"
 }
 
 interface AuthContextType {
   user: User | null
   loading: boolean
-  login: (user: User) => void
-  logout: () => void
+  logout: () => Promise<void>
   isAuthenticated: boolean
   hasRole: (role: "ADMIN" | "PHARMACIST") => boolean
 }
@@ -23,45 +23,27 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined)
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<User | null>(null)
-  const [loading, setLoading] = useState(true)
+  const { data: session, isPending } = useSession()
   const router = useRouter()
 
-  useEffect(() => {
-    try {
-      const storedUser = localStorage.getItem("user")
-      if (storedUser) {
-        const parsedUser = JSON.parse(storedUser)
-        // Validate user object has required fields, backfilling id for older sessions
-        if (parsedUser?.email && parsedUser?.role) {
-          const restored: User = {
-            id: Number(parsedUser.id) || (parsedUser.role === "ADMIN" ? 1 : 2),
-            email: parsedUser.email,
-            full_name: parsedUser.full_name || parsedUser.fullName || parsedUser.email.split("@")[0],
-            role: parsedUser.role,
-          }
-          setUser(restored)
-        } else {
-          localStorage.removeItem("user")
-        }
+  const sessionUser = session?.user
+  const user: User | null = sessionUser
+    ? {
+        id: sessionUser.id,
+        email: sessionUser.email,
+        full_name: sessionUser.name || sessionUser.email,
+        role: (sessionUser as { role?: string }).role === "ADMIN" ? "ADMIN" : "PHARMACIST",
       }
+    : null
+
+  const logout = useCallback(async () => {
+    try {
+      await signOut()
     } catch (error) {
-      console.error("[v0] Failed to parse user from localStorage:", error)
-      localStorage.removeItem("user")
-    } finally {
-      setLoading(false)
+      console.error("[v0] Sign out failed:", error)
     }
-  }, [])
-
-  const login = useCallback((nextUser: User) => {
-    localStorage.setItem("user", JSON.stringify(nextUser))
-    setUser(nextUser)
-  }, [])
-
-  const logout = useCallback(() => {
-    localStorage.removeItem("user")
-    setUser(null)
-    router.push("/auth/login")
+    router.replace("/auth/login")
+    router.refresh()
   }, [router])
 
   const hasRole = useCallback(
@@ -73,8 +55,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const value: AuthContextType = {
     user,
-    loading,
-    login,
+    loading: isPending,
     logout,
     isAuthenticated: !!user,
     hasRole,

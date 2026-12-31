@@ -1,6 +1,10 @@
 import type { NextRequest } from "next/server"
+import { authorizeStaff } from "@/lib/api-auth"
 
 export async function GET(request: NextRequest) {
+  const access = await authorizeStaff(request, { adminOnly: true })
+  if (!access.ok) return access.response
+
   try {
     const dailyMetrics = {
       totalMedicines: 27,

@@ -1,4 +1,5 @@
 import { connection, type NextRequest, NextResponse } from "next/server"
+import { authorizeStaff } from "@/lib/api-auth"
 
 interface Customer {
   id: string
@@ -30,6 +31,9 @@ const seedCustomers: Customer[] = [
 const customers: Customer[] = [...seedCustomers]
 
 export async function GET(request: NextRequest) {
+  const access = await authorizeStaff(request)
+  if (!access.ok) return access.response
+
   await connection()
   try {
     const phone = request.nextUrl.searchParams.get("phone")
@@ -51,6 +55,9 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  const access = await authorizeStaff(request)
+  if (!access.ok) return access.response
+
   try {
     const body = await request.json()
 
@@ -76,6 +83,9 @@ export async function POST(request: NextRequest) {
 }
 
 export async function PUT(request: NextRequest) {
+  const access = await authorizeStaff(request, { adminOnly: true })
+  if (!access.ok) return access.response
+
   try {
     const body = await request.json()
     const id = body.id ?? request.nextUrl.searchParams.get("id")
@@ -109,6 +119,9 @@ export async function PUT(request: NextRequest) {
 }
 
 export async function DELETE(request: NextRequest) {
+  const access = await authorizeStaff(request, { adminOnly: true })
+  if (!access.ok) return access.response
+
   try {
     const id = request.nextUrl.searchParams.get("id")
 

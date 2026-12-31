@@ -1,4 +1,5 @@
 import { type NextRequest, NextResponse } from "next/server"
+import { authorizeStaff } from "@/lib/api-auth"
 
 // Mock database
 const mockMedicines = [
@@ -42,6 +43,9 @@ const mockMedicines = [
 
 // GET - Fetch single medicine
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const access = await authorizeStaff(request)
+  if (!access.ok) return access.response
+
   const { id } = await params
   const medicine = mockMedicines.find((m) => m.id === Number.parseInt(id))
 

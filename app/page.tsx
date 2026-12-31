@@ -1,15 +1,14 @@
-"use client"
+import { headers } from "next/headers"
+import { redirect } from "next/navigation"
+import { auth } from "@/lib/auth"
 
-import { useRouter } from "next/navigation"
-import { useEffect } from "react"
+export default async function Home() {
+  const session = await auth.api.getSession({ headers: await headers() })
 
-export default function Home() {
-  const router = useRouter()
+  if (!session?.user) {
+    redirect("/auth/login")
+  }
 
-  useEffect(() => {
-    const user = localStorage.getItem("user")
-    router.replace(user ? "/dashboard" : "/auth/login")
-  }, [router])
-
-  return null
+  const role = (session.user as { role?: string }).role
+  redirect(role === "PHARMACIST" ? "/pos" : "/dashboard")
 }

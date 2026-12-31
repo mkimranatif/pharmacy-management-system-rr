@@ -9,9 +9,14 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { AlertCircle, Loader2, Eye, EyeOff, CheckCircle2 } from "lucide-react"
 import Link from "next/link"
 import { useAuth } from "@/components/auth-provider"
+import { signIn } from "@/lib/auth-client"
+
+function homeForRole(role: string | undefined) {
+  return role === "PHARMACIST" ? "/pos" : "/dashboard"
+}
 
 export default function LoginPage() {
-  const { login } = useAuth()
+  const { user, loading: sessionLoading } = useAuth()
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [error, setError] = useState("")
@@ -20,33 +25,19 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false)
   const [emailError, setEmailError] = useState("")
   const [passwordError, setPasswordError] = useState("")
-  const [attemptCount, setAttemptCount] = useState(0)
-  const [isLocked, setIsLocked] = useState(false)
   const router = useRouter()
 
-  // Check if user is already logged in
   useEffect(() => {
-    const storedUser = localStorage.getItem("user")
-    if (storedUser) {
-      try {
-        const user = JSON.parse(storedUser)
-        if (user?.email && user?.role) {
-          console.log("[v0] User already logged in, redirecting to dashboard")
-          router.replace("/dashboard")
-        }
-      } catch (error) {
-        console.error("[v0] Error checking stored user:", error)
-      }
+    if (!sessionLoading && user) {
+      router.replace(homeForRole(user.role))
     }
-  }, [router])
+  }, [sessionLoading, user, router])
 
-  // Validate email format
   const validateEmail = useCallback((value: string): boolean => {
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
     return emailRegex.test(value)
   }, [])
 
-  // Validate form inputs
   const validateForm = useCallback((): boolean => {
     let isValid = true
     setEmailError("")
@@ -73,12 +64,6 @@ export default function LoginPage() {
     setError("")
     setSuccess("")
 
-    // Check if account is temporarily locked due to too many attempts
-    if (isLocked) {
-      setError("Too many failed login attempts. Please try again in a few moments.")
-      return
-    }
-
     if (!validateForm()) {
       return
     }
@@ -86,84 +71,23 @@ export default function LoginPage() {
     setLoading(true)
 
     try {
-      console.log("[v0] Login attempt with email:", email)
+      const { data, error: signInError } = await signIn.email({
+        email: email.trim(),
+        password,
+      })
 
-      // Demo accounts for testing
-      const demoAccounts: Array<{
-        id: number
-        email: string
-        password: string
-        full_name: string
-        role: "ADMIN" | "PHARMACIST"
-      }> = [
-        { id: 1, email: "admin@pharmacy.local", password: "password", full_name: "Admin User", role: "ADMIN" },
-        { id: 2, email: "pharmacist@pharmacy.local", password: "password", full_name: "Pharmacist User", role: "PHARMACIST" },
-      ]
-
-      const account = demoAccounts.find((acc) => acc.email === email && acc.password === password)
-
-      if (account) {
-        console.log("[v0] Demo account found, logging in:", email)
-        const userData = { id: account.id, email, full_name: account.full_name, role: account.role }
-        login(userData)
-        setSuccess("Login successful! Redirecting...")
-        setAttemptCount(0)
-        
-        // Give user visual feedback before redirect
-        await new Promise((resolve) => setTimeout(resolve, 500))
-        router.push("/dashboard")
+      if (signInError) {
+        setError(
+          signInError.status === 429
+            ? "Too many sign-in attempts. Please wait a minute and try again."
+            : "Invalid email or password.",
+        )
         return
       }
 
-      // Check custom users
-      const usersData = localStorage.getItem("users")
-      let customUser = null
-      
-      if (usersData) {
-        try {
-          const users = JSON.parse(usersData)
-          customUser = users.find((u: any) => u.email === email && u.password === password)
-        } catch (parseError) {
-          console.error("[v0] Error parsing users data:", parseError)
-        }
-      }
-
-      if (customUser) {
-        console.log("[v0] Custom user account found, logging in:", email)
-        const userData = {
-          id: Number(customUser.id) || Date.now(),
-          email,
-          full_name: customUser.fullName || customUser.full_name || email.split("@")[0],
-          role: customUser.role,
-        }
-        login(userData)
-        setSuccess("Login successful! Redirecting...")
-        setAttemptCount(0)
-        
-        // Give user visual feedback before redirect
-        await new Promise((resolve) => setTimeout(resolve, 500))
-        router.push("/dashboard")
-        return
-      }
-
-      // Login failed
-      const newAttemptCount = attemptCount + 1
-      setAttemptCount(newAttemptCount)
-      
-      console.log("[v0] Login failed - invalid credentials. Attempt:", newAttemptCount)
-
-      if (newAttemptCount >= 5) {
-        setIsLocked(true)
-        setError("Account temporarily locked due to too many failed attempts. Please try again in 5 minutes.")
-        
-        // Auto-unlock after 5 minutes
-        setTimeout(() => {
-          setIsLocked(false)
-          setAttemptCount(0)
-        }, 5 * 60 * 1000)
-      } else {
-        setError(`Invalid email or password. (${newAttemptCount}/5 attempts)`)
-      }
+      setSuccess("Login successful! Redirecting...")
+      router.replace(homeForRole((data?.user as { role?: string } | undefined)?.role))
+      router.refresh()
     } catch (err) {
       console.error("[v0] Login error:", err)
       setError("An unexpected error occurred during login. Please try again.")
@@ -207,13 +131,13 @@ export default function LoginPage() {
               <Input
                 id="email"
                 type="email"
-                placeholder="admin@pharmacy.local"
+                placeholder="you@pharmacy.com"
                 value={email}
                 onChange={(e) => {
                   setEmail(e.target.value)
                   setEmailError("")
                 }}
-                disabled={loading || isLocked}
+                disabled={loading}
                 aria-invalid={!!emailError}
                 aria-describedby={emailError ? "email-error" : undefined}
                 autoComplete="email"
@@ -241,7 +165,7 @@ export default function LoginPage() {
                     setPassword(e.target.value)
                     setPasswordError("")
                   }}
-                  disabled={loading || isLocked}
+                  disabled={loading}
                   aria-invalid={!!passwordError}
                   aria-describedby={passwordError ? "password-error" : undefined}
                   autoComplete="current-password"
@@ -250,7 +174,7 @@ export default function LoginPage() {
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  disabled={loading || isLocked}
+                  disabled={loading}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700 disabled:opacity-50 transition-colors"
                   aria-label={showPassword ? "Hide password" : "Show password"}
                   tabIndex={0}
@@ -265,18 +189,16 @@ export default function LoginPage() {
               )}
             </div>
 
-            <Button 
-              type="submit" 
-              className="w-full bg-[#22c55e] hover:bg-[#16a34a] transition-colors" 
-              disabled={loading || isLocked}
+            <Button
+              type="submit"
+              className="w-full bg-[#22c55e] hover:bg-[#16a34a] transition-colors"
+              disabled={loading}
             >
               {loading ? (
                 <>
                   <Loader2 className="w-4 h-4 mr-2 animate-spin" aria-hidden="true" />
                   <span>Signing in...</span>
                 </>
-              ) : isLocked ? (
-                <span>Account Locked</span>
               ) : (
                 <span>Sign In</span>
               )}
@@ -285,9 +207,9 @@ export default function LoginPage() {
 
           <div className="text-center text-sm">
             <p className="text-gray-600">
-              Don't have an account?{" "}
-              <Link 
-                href="/auth/signup" 
+              Don&apos;t have an account?{" "}
+              <Link
+                href="/auth/signup"
                 className="text-[#22c55e] font-semibold hover:underline focus:outline-none focus:ring-2 focus:ring-[#22c55e] rounded px-1"
               >
                 Sign up
@@ -295,14 +217,9 @@ export default function LoginPage() {
             </p>
           </div>
 
-          <div className="pt-4 border-t space-y-2 text-xs">
-            <p className="font-semibold">Demo Credentials:</p>
-            <div className="bg-gray-50 rounded p-2 space-y-1">
-              <p><span className="font-medium">Admin:</span> admin@pharmacy.local</p>
-              <p><span className="font-medium">Pharmacist:</span> pharmacist@pharmacy.local</p>
-              <p><span className="font-medium">Password:</span> password</p>
-            </div>
-          </div>
+          <p className="pt-4 border-t text-xs text-gray-600 text-center">
+            The first account created becomes the pharmacy administrator. New staff accounts join as pharmacists.
+          </p>
         </CardContent>
       </Card>
     </div>

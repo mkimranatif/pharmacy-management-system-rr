@@ -1,6 +1,10 @@
 import { type NextRequest, NextResponse } from "next/server"
+import { authorizeStaff } from "@/lib/api-auth"
 
 export async function GET(request: NextRequest) {
+  const access = await authorizeStaff(request, { adminOnly: true })
+  if (!access.ok) return access.response
+
   try {
     const expenses = [
       { id: "1", category: "RENT", description: "Monthly rent - January", amount: 5000, date: "2024-01-01" },
@@ -13,6 +17,9 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  const access = await authorizeStaff(request, { adminOnly: true })
+  if (!access.ok) return access.response
+
   try {
     const data = await request.json()
     return NextResponse.json({ message: "Expense created", data }, { status: 201 })

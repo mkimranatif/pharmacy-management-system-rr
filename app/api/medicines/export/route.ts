@@ -1,6 +1,10 @@
 import { connection, type NextRequest, NextResponse } from "next/server"
+import { authorizeStaff } from "@/lib/api-auth"
 
 export async function GET(request: NextRequest) {
+  const access = await authorizeStaff(request, { adminOnly: true })
+  if (!access.ok) return access.response
+
   await connection()
   try {
     const format = request.nextUrl.searchParams.get("format") || "csv"
