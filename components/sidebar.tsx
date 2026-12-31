@@ -19,6 +19,7 @@ import {
   AlertCircle,
   RotateCcw,
   Pill,
+  UserCog,
 } from "lucide-react"
 
 export function Sidebar() {
@@ -64,6 +65,7 @@ export function Sidebar() {
 
     // Admin
     { section: "Admin" },
+    { href: "/admin/staff", label: "Staff Accounts", icon: UserCog },
     { href: "/staff", label: "Staff / HR", icon: Users },
     { href: "/systems", label: "Settings", icon: Settings },
   ]

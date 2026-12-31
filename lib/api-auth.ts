@@ -1,4 +1,5 @@
-import { NextResponse } from "next/server"
+import { unstable_rethrow } from "next/navigation"
+import { connection, NextResponse } from "next/server"
 import { auth } from "@/lib/auth"
 
 export type UserRole = "ADMIN" | "PHARMACIST"
@@ -22,11 +23,18 @@ export async function authorizeStaff(
   request: Request,
   options: { adminOnly?: boolean } = {},
 ): Promise<Authorized | Rejected> {
+  // Every protected route depends on the request's session cookie, so it must
+  // always render per-request and never be prerendered at build time.
+  await connection()
+
   let session: Awaited<ReturnType<typeof auth.api.getSession>>
 
   try {
     session = await auth.api.getSession({ headers: request.headers })
   } catch (error) {
+    // Let Next.js handle its own control-flow errors (redirects, prerender
+    // bailouts) instead of turning them into a 503 response.
+    unstable_rethrow(error)
     console.error("[v0] Failed to verify session:", error)
     return {
       ok: false,
