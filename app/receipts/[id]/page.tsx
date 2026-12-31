@@ -50,7 +50,7 @@ export default function ReceiptPage({ params }: { params: Promise<{ id: string }
   return (
     <div className="flex h-screen">
       <Sidebar />
-      <div className="flex-1 flex items-center justify-center p-8 bg-muted/20">
+      <div className="ml-64 flex-1 flex items-center justify-center p-8 bg-muted/20">
         {receiptData ? <ReceiptTemplate receipt={receiptData} /> : <p>Receipt not found</p>}
       </div>
     </div>

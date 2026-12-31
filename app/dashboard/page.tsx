@@ -79,7 +79,7 @@ export default function DashboardPage() {
   return (
     <div className="flex h-screen bg-white">
       <Sidebar />
-      <div className="flex-1 flex flex-col overflow-hidden">
+      <div className="ml-64 flex-1 flex flex-col overflow-hidden">
         <div className="bg-white border-b border-[#e5e7eb] px-8 py-4 flex items-center justify-between">
           <div>
             <h2 className="text-2xl font-bold text-[#1a2332]">Reports</h2>

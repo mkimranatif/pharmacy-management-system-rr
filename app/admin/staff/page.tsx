@@ -86,7 +86,7 @@ export default function AdminStaffPage() {
   return (
     <div className="flex h-screen bg-background text-foreground">
       <Sidebar />
-      <main className="flex-1 overflow-y-auto">
+      <main className="ml-64 flex-1 overflow-y-auto">
         <div className="mx-auto max-w-5xl space-y-6 p-6 md:p-8">
           <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div>

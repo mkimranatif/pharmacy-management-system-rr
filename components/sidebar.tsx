@@ -80,7 +80,7 @@ export function Sidebar() {
   const links = user?.role === "ADMIN" ? adminLinks : pharmacistLinks
 
   return (
-    <div className="w-64 bg-[#1a2332] border-r border-[#2a3f5f] flex flex-col">
+    <div className="fixed left-0 top-0 z-40 flex h-screen w-64 flex-col border-r border-[#2a3f5f] bg-[#1a2332]">
       {/* Logo */}
       <div className="p-6 border-b border-[#2a3f5f]">
         <div className="flex items-center gap-3">

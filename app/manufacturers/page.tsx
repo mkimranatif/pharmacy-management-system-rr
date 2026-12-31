@@ -65,7 +65,7 @@ export default function ManufacturersPage() {
   return (
     <div className="flex h-screen">
       <Sidebar />
-      <div className="flex-1 flex flex-col overflow-hidden">
+      <div className="ml-64 flex-1 flex flex-col overflow-hidden">
         <div className="flex-1 overflow-auto p-8 bg-slate-50">
           <div className="max-w-6xl">
             <div className="mb-8 flex justify-between items-center">
