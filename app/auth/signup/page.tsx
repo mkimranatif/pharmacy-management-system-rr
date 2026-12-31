@@ -1,21 +1,27 @@
 "use client"
 
 import type React from "react"
-import { useState, useCallback } from "react"
+import { useState, useCallback, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { AlertCircle, Loader2, CheckCircle2, Eye, EyeOff } from "lucide-react"
 import Link from "next/link"
+import { useAuth } from "@/components/auth-provider"
+import { signUp } from "@/lib/auth-client"
+
+function homeForRole(role: string | undefined) {
+  return role === "PHARMACIST" ? "/pos" : "/dashboard"
+}
 
 export default function SignupPage() {
+  const { user, loading: sessionLoading } = useAuth()
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [confirmPassword, setConfirmPassword] = useState("")
   const [fullName, setFullName] = useState("")
   const [pharmacy, setPharmacy] = useState("")
-  const [role, setRole] = useState("PHARMACIST")
   const [error, setError] = useState("")
   const [success, setSuccess] = useState(false)
   const [loading, setLoading] = useState(false)
@@ -23,6 +29,12 @@ export default function SignupPage() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const router = useRouter()
+
+  useEffect(() => {
+    if (!sessionLoading && user) {
+      router.replace(homeForRole(user.role))
+    }
+  }, [sessionLoading, user, router])
 
   const validateEmail = useCallback((value: string): boolean => {
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -48,8 +60,8 @@ export default function SignupPage() {
 
     if (!password) {
       newErrors.password = "Password is required"
-    } else if (password.length < 6) {
-      newErrors.password = "Password must be at least 6 characters"
+    } else if (password.length < 8) {
+      newErrors.password = "Password must be at least 8 characters"
     }
 
     if (!confirmPassword) {
@@ -73,22 +85,27 @@ export default function SignupPage() {
     setLoading(true)
 
     try {
-      const users = JSON.parse(localStorage.getItem("users") || "[]")
+      const { data, error: signUpError } = await signUp.email({
+        email: email.trim(),
+        password,
+        name: fullName.trim(),
+        pharmacy: pharmacy.trim(),
+      })
 
-      if (users.find((u: any) => u.email === email)) {
-        setError("Email already registered. Please use a different email or sign in.")
-        setLoading(false)
+      if (signUpError) {
+        setError(
+          signUpError.status === 429
+            ? "Too many sign-up attempts. Please wait a minute and try again."
+            : "Unable to create your account. Check your details and try again, or sign in if you already have an account.",
+        )
         return
       }
 
-      users.push({ email, password, fullName, pharmacy, role })
-      localStorage.setItem("users", JSON.stringify(users))
-
       setSuccess(true)
-      await new Promise((resolve) => setTimeout(resolve, 2000))
-      router.push("/auth/login")
+      router.replace(homeForRole((data?.user as { role?: string } | undefined)?.role))
+      router.refresh()
     } catch (err) {
-      setError("Signup failed. Please try again.")
+      setError("Unable to create your account. Please try again.")
       console.error("[v0] Signup error:", err)
     } finally {
       setLoading(false)
@@ -121,7 +138,7 @@ export default function SignupPage() {
           aria-invalid={!!errors[id]}
           aria-describedby={errors[id] ? `${id}-error` : undefined}
           required
-          autoComplete={type === "email" ? "email" : type === "password" ? "current-password" : "off"}
+          autoComplete={type === "email" ? "email" : type === "password" ? "new-password" : "off"}
         />
         {showToggle && onToggle && (
           <button
@@ -157,16 +174,16 @@ export default function SignupPage() {
         </CardHeader>
         <CardContent className="space-y-4 max-h-[calc(100vh-200px)] overflow-y-auto">
           {success && (
-            <div className="flex items-start gap-2 p-3 bg-green-50 border border-green-200 rounded-lg animate-in fade-in">
-              <CheckCircle2 className="w-4 h-4 text-green-600 flex-shrink-0 mt-0.5" />
-              <p className="text-sm text-green-700">Account created! Redirecting to login...</p>
+            <div className="flex items-start gap-2 p-3 bg-green-50 border border-green-200 rounded-lg animate-in fade-in" role="status">
+              <CheckCircle2 className="w-4 h-4 text-green-600 flex-shrink-0 mt-0.5" aria-hidden="true" />
+              <p className="text-sm text-green-700">Account created! Redirecting...</p>
             </div>
           )}
 
           <form onSubmit={handleSignup} className="space-y-3" noValidate>
             {error && (
-              <div className="flex items-start gap-2 p-3 bg-destructive/10 border border-destructive/20 rounded-lg animate-in fade-in">
-                <AlertCircle className="w-4 h-4 text-destructive flex-shrink-0 mt-0.5" />
+              <div className="flex items-start gap-2 p-3 bg-destructive/10 border border-destructive/20 rounded-lg animate-in fade-in" role="alert">
+                <AlertCircle className="w-4 h-4 text-destructive flex-shrink-0 mt-0.5" aria-hidden="true" />
                 <p className="text-sm text-destructive">{error}</p>
               </div>
             )}
@@ -181,22 +198,6 @@ export default function SignupPage() {
               delete errors.pharmacy
             })}
 
-            <div className="space-y-2">
-              <label htmlFor="role" className="text-sm font-medium">
-                Role
-              </label>
-              <select
-                id="role"
-                value={role}
-                onChange={(e) => setRole(e.target.value)}
-                disabled={loading || success}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#22c55e]"
-              >
-                <option value="PHARMACIST">Pharmacist</option>
-                <option value="ADMIN">Admin/Owner</option>
-              </select>
-            </div>
-
             {renderInput("email", "Email", "email", "your-email@example.com", email, (e) => {
               setEmail(e.target.value)
               delete errors.email
@@ -206,7 +207,7 @@ export default function SignupPage() {
               "password",
               "Password",
               "password",
-              "At least 6 characters",
+              "At least 8 characters",
               password,
               (e) => {
                 setPassword(e.target.value)
@@ -235,7 +236,7 @@ export default function SignupPage() {
             <Button type="submit" className="w-full bg-[#22c55e] hover:bg-[#16a34a]" disabled={loading || success}>
               {loading ? (
                 <>
-                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" aria-hidden="true" />
                   Creating account...
                 </>
               ) : (

@@ -1,4 +1,5 @@
 import { connection, type NextRequest, NextResponse } from "next/server"
+import { authorizeStaff } from "@/lib/api-auth"
 
 // Mock database - replace with real database
 const daysAgo = (days: number) => {
@@ -77,6 +78,9 @@ const mockMedicines = [
 ]
 
 export async function GET(request: NextRequest) {
+  const access = await authorizeStaff(request, { adminOnly: true })
+  if (!access.ok) return access.response
+
   await connection()
   try {
     const searchParams = request.nextUrl.searchParams

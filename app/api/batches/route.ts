@@ -1,9 +1,13 @@
 import { connection, type NextRequest, NextResponse } from "next/server"
 import { createInitialBatches } from "@/lib/mock-catalog"
+import { authorizeStaff } from "@/lib/api-auth"
 
 const mockBatches = createInitialBatches()
 
 export async function GET(request: NextRequest) {
+  const access = await authorizeStaff(request)
+  if (!access.ok) return access.response
+
   await connection()
   try {
     const searchParams = request.nextUrl.searchParams
@@ -23,6 +27,9 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  const access = await authorizeStaff(request, { adminOnly: true })
+  if (!access.ok) return access.response
+
   try {
     const body = await request.json()
 

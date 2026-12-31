@@ -1,6 +1,10 @@
 import { connection, type NextRequest, NextResponse } from "next/server"
+import { authorizeStaff } from "@/lib/api-auth"
 
 export async function GET(request: NextRequest) {
+  const access = await authorizeStaff(request)
+  if (!access.ok) return access.response
+
   await connection()
   try {
     const saleId = request.nextUrl.searchParams.get("sale_id")
@@ -26,6 +30,9 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  const access = await authorizeStaff(request)
+  if (!access.ok) return access.response
+
   try {
     const body = await request.json()
 
